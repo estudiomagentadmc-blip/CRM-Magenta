@@ -1,6 +1,6 @@
 ---
 name: crm-test
-description: Batería de smoke tests del CRM Magenta (carga sin errores, datos de ejemplo, 7 modales, flujo venta→cobranza, numeración, vencimientos). Correr antes de cada deploy o cuando el usuario pida probar el CRM.
+description: Batería de smoke tests del CRM Magenta (carga sin errores, datos de ejemplo, 7 modales, ventas con lector de código y varios productos, ticket, stock PEPS, punto de repedido, carga rápida de clientes, numeración, vencimientos). Correr antes de cada deploy o cuando el usuario pida probar el CRM.
 ---
 
 # Smoke tests del CRM Magenta
@@ -18,7 +18,14 @@ Qué cubre:
 1. Carga sin errores de consola (si falla todo junto, revisar primero que el bloque `// INIT` sea lo último del script).
 2. `cargarDatosEjemplo()` llena clientes, ventas, leads y cobranzas.
 3. Abren los 7 modales (`cli, ven, lead, cob, pre, gas, prod`).
-4. Flujo estrella: venta con cliente nuevo + producto nuevo + 2 × $1000 con 10% de descuento → total $1800 y cobranza con la fecha pactada.
+4. Flujos de `flows.js` (se evalúan dentro de la página, sirven para Playwright o jsdom):
+   - Venta con lector de código de barras (código + Enter), varios productos, búsqueda por nombre, consumidor final cobrado sin cuenta corriente.
+   - Ticket y PDF con cada producto, cantidad y precio; ventas viejas de un solo producto siguen andando.
+   - Flujo estrella: cliente nuevo (con WhatsApp) + producto nuevo + 2 × $1000 con 10% → $1800 y cobranza con la fecha pactada.
+   - Editar y borrar ventas devuelve stock; ingreso de mercadería por lotes; consumo PEPS y su reversión; ajuste manual de stock.
+   - Punto de repedido sugerido (ventas por día × días del proveedor) y filtro "Para reponer".
+   - "Guardar y cargar otro", nombres repetidos y carga rápida de clientes pegando una lista.
+   - Ventas que se repiten copian todos los productos.
 5. Numeración fija (`nro` no cambia al re-renderizar).
 6. Una cobranza con vencimiento pasado se marca vencida.
 7. Los botones de editar no usan el índice de la lista filtrada.

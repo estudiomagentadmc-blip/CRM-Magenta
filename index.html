@@ -140,6 +140,19 @@ tbody tr:hover td{background:#FAFAF8}
 .form-row input,.form-row select,.form-row textarea{width:100%;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface);color:var(--text);outline:none}
 .form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--accent)}
 .form-row textarea{resize:vertical;min-height:60px}
+.v-items{margin:0 0 10px}
+.v-vacio{font-size:12px;color:var(--muted);padding:10px;border:1px dashed var(--border2);border-radius:var(--radius-sm);text-align:center}
+.v-item{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;margin-bottom:6px;background:var(--surface)}
+.v-nom{font-size:13px;margin-bottom:5px}
+.v-nums{display:flex;align-items:center;gap:6px}
+.v-nums input{padding:5px 7px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Mono',monospace;font-size:13px;min-width:0}
+.v-cant{width:62px}.v-precio{width:100px}
+.v-x{color:var(--muted)}
+.v-sub{flex:1;text-align:right;font-family:'DM Mono',monospace;font-size:13px;font-weight:600}
+.v-del{border:none;background:none;color:var(--muted);cursor:pointer;padding:4px;display:flex}
+.v-del:hover{color:var(--danger)}
+.v-mas{margin:4px 0 6px;font-size:13px}
+.v-mas summary{cursor:pointer;color:var(--muted);font-size:12px;padding:4px 0}
 .modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 
 /* LOGIN */
@@ -302,7 +315,7 @@ tbody tr:hover td{background:#FAFAF8}
 
     <!-- CLIENTES -->
     <div class="page" id="page-clientes">
-      <div class="page-header"><div class="page-title">Clientes</div><button class="btn btn-primary" onclick="openModal('cli')">+ Nuevo cliente</button></div>
+      <div class="page-header"><div class="page-title">Clientes</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openCargaRapida()">Carga rápida</button><button class="btn btn-primary" onclick="openModal('cli')">+ Nuevo cliente</button></div></div>
       <div class="toolbar">
         <input id="cli-search" placeholder="Buscar..." oninput="renderClientes()">
         <button class="btn btn-sm" onclick="exportarHoja('clientes')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Exportar</button>
@@ -405,14 +418,15 @@ tbody tr:hover td{background:#FAFAF8}
 
     <!-- PRODUCTOS -->
     <div class="page" id="page-productos">
-      <div class="page-header"><div class="page-title">Productos / Servicios</div><button class="btn btn-primary" onclick="openModal('prod')">+ Nuevo producto</button></div>
+      <div class="page-header"><div class="page-title">Productos / Servicios</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openIngreso()">+ Ingresar mercadería</button><button class="btn btn-primary" onclick="openModal('prod')">+ Nuevo producto</button></div></div>
       <div class="toolbar">
-        <input id="prod-search" placeholder="Buscar por nombre o código..." oninput="renderProductos()">
-        <select id="prod-filter" onchange="renderProductos()"><option value="">Todos</option><option>Producto</option><option>Servicio</option></select>
+        <input id="prod-search" placeholder="Buscar o escanear código..." oninput="renderProductos()">
+        <select id="prod-filter" onchange="renderProductos()"><option value="">Todos</option><option>Producto</option><option>Servicio</option><option value="reponer">Para reponer</option></select>
         <select id="prod-cat" onchange="renderProductos()"><option value="">Todas las categorías</option></select>
         <button class="btn btn-sm" onclick="exportarHoja('productos')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Exportar</button>
         <label class="btn btn-sm" style="cursor:pointer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Importar<input type="file" accept=".xlsx,.xls" style="display:none" onchange="importarHoja(event,'productos')"></label>
       </div>
+      <div id="prod-resumen" style="font-size:12px;color:var(--muted);margin:0 0 8px"></div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Proveedor</th><th>Tipo</th><th>Stock</th><th>Costo</th><th>Precio</th><th>Margen</th><th></th></tr></thead>
         <tbody id="prod-tbody"></tbody>
@@ -668,7 +682,7 @@ function procesarRecurrentes(){
     if(!v.proxima){v.proxima=addPeriod(v.fechaCobro||v.fecha,v.recurrencia);changed=true;}
     let guard=0;
     while(v.proxima&&v.proxima<=hoy&&guard<36){
-      const nv={id:generarId(),cliente:v.cliente,producto:v.producto,descripcion:v.producto,cantidad:v.cantidad||1,precioUnit:v.precioUnit||0,monto:v.monto,montoLista:v.montoLista||v.monto,descuento:v.descuento||0,estado:'Realizada',fecha:v.proxima,fechaCobro:v.proxima,recurrencia:'Única',origenRecur:v.id};
+      const nv={id:generarId(),cliente:v.cliente,producto:v.producto,descripcion:v.producto,items:Array.isArray(v.items)?v.items.map(it=>Object.assign({},it)):undefined,cantidad:v.cantidad||1,precioUnit:v.precioUnit||0,monto:v.monto,montoLista:v.montoLista||v.monto,descuento:v.descuento||0,estado:'Realizada',fecha:v.proxima,fechaCobro:v.proxima,recurrencia:'Única',origenRecur:v.id};
       DB.ventas.unshift(nv);
       moverStockVenta(null,nv);
       DB.cobranzas.unshift({id:generarId(),ventaId:nv.id,cliente:nv.cliente,concepto:(nv.producto||'Venta')+' ('+v.recurrencia.toLowerCase()+')',total:nv.monto,cobrado:0,vencimiento:nv.fecha,estado:'Pendiente'});
@@ -757,7 +771,7 @@ function renderDashboard(){
       _b+=`<div class="alert-banner warn"><svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="ab-txt"><strong>${_rc.semana}</strong> cobranza${_rc.semana>1?'s':''} vence${_rc.semana>1?'n':''} esta semana.</div><button class="btn btn-sm" onclick="irAPagina('cobranzas')">Ver cobranzas &rarr;</button></div>`;
     }
     if(_st>0){
-      _b+=`<div class="alert-banner warn"><svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><div class="ab-txt"><strong>${_st}</strong> producto${_st>1?'s':''} con stock bajo o agotado.</div><button class="btn btn-sm" onclick="irAPagina('productos')">Ver productos &rarr;</button></div>`;
+      _b+=`<div class="alert-banner warn"><svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><div class="ab-txt"><strong>${_st}</strong> producto${_st>1?'s':''} llegaron al punto de repedido o se agotaron.</div><button class="btn btn-sm" onclick="irAPagina('productos');document.getElementById('prod-filter').value='reponer';renderProductos()">Ver cuáles &rarr;</button></div>`;
     }
     _al.innerHTML=_b;
   }
@@ -822,10 +836,10 @@ function renderClientes(){
 }
 function renderVentas(){
   const q=(document.getElementById('ven-search').value||'').toLowerCase(),f=document.getElementById('ven-filter').value;
-  const rows=DB.ventas.filter(v=>(!q||(v.cliente+v.descripcion+v.producto).toLowerCase().includes(q))&&(!f||v.estado===f));
+  const rows=DB.ventas.filter(v=>(!q||(v.cliente+v.descripcion+v.producto+itemsDeVenta(v).map(it=>{const p=prodDeItem(it);return p&&p.codigo?p.codigo:'';}).join(' ')).toLowerCase().includes(q))&&(!f||v.estado===f));
   document.getElementById('ven-tbody').innerHTML=rows.length?rows.map(v=>{const i=DB.ventas.indexOf(v);return `<tr>
     <td>${v.cliente||'—'}</td>
-    <td>${v.producto||v.descripcion||'—'}${parseNum(v.cantidad)>1?` <span style="color:var(--muted);font-size:12px">× ${fmtCant(v.cantidad)}</span>`:''}${v.recurrencia&&v.recurrencia!=='Única'?` <span class="badge b-blue" title="Se repite: cada período se genera sola la venta y su cobranza">&#8635; ${v.recurrencia}</span>`:''}</td>
+    <td>${(v.items&&v.items.length>1)?`${escHTML(v.items[0].producto)} <span class="badge b-gray" title="${escHTML(v.producto)}">+${v.items.length-1} más</span>`:(v.producto||v.descripcion||'—')+(parseNum(v.cantidad)>1?` <span style="color:var(--muted);font-size:12px">× ${fmtCant(v.cantidad)}</span>`:'')}${v.recurrencia&&v.recurrencia!=='Única'?` <span class="badge b-blue" title="Se repite: cada período se genera sola la venta y su cobranza">&#8635; ${v.recurrencia}</span>`:''}</td>
     <td style="font-family:'DM Mono',monospace"${v.descuento>0?` title="Precio de lista ${money(v.montoLista)} con ${v.descuento}% de descuento"`:''}>${money(v.monto)}${v.descuento>0?` <span style="font-size:10px;color:var(--warn)">-${v.descuento}%</span>`:''}</td>
     <td>${badge(v.estado)}</td>
     <td>${fmt(v.fecha)}</td>
@@ -992,7 +1006,9 @@ function renderProductos(){
     const cats=[...new Set(DB.productos.map(p=>(p.categoria||'').trim()).filter(Boolean))].sort();
     catSel.innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option ${c===catActual?'selected':''}>${c}</option>`).join('');
   }
-  const rows=DB.productos.filter(p=>(!q||((p.nombre||'')+(p.descripcion||'')+(p.codigo||'')).toLowerCase().includes(q))&&(!f||p.tipo===f)&&(!catActual||(p.categoria||'').trim()===catActual));
+  const rows=DB.productos.filter(p=>(!q||((p.nombre||'')+(p.descripcion||'')+(p.codigo||'')).toLowerCase().includes(q))&&(!f||(f==='reponer'?stockBajo(p):p.tipo===f))&&(!catActual||(p.categoria||'').trim()===catActual));
+  const resEl=document.getElementById('prod-resumen');
+  if(resEl){const conSt=DB.productos.filter(tieneStock);const val=r2(conSt.reduce((a,p)=>a+valorStockPEPS(p),0));const rep=resumenStock();resEl.innerHTML=conSt.length?`Mercadería en stock valuada por PEPS: <strong style="font-family:'DM Mono',monospace">${money(val)}</strong>${rep?` · <a href="#" onclick="document.getElementById('prod-filter').value='reponer';renderProductos();return false" style="color:var(--warn)">${rep} para reponer</a>`:''}`:'';}
   document.getElementById('prod-tbody').innerHTML=rows.length?rows.map(p=>{
     const i=DB.productos.indexOf(p);
     const costo=parseNum(p.costo),precio=parseNum(p.precio),iva=(p.iva!==undefined&&p.iva!=='')?parseNum(p.iva):21;
@@ -1006,10 +1022,10 @@ function renderProductos(){
     if(esProd&&stockNum!==null){
       let col='var(--text)',lbl=stockNum+' u.';
       if(stockNum<=0){col='var(--danger)';lbl='Sin stock';}
-      else if(stockMin>0&&stockNum<=stockMin){col='var(--warn)';lbl=stockNum+' u. ⚠';}
+      else if(stockMin>0&&stockNum<=stockMin){col='var(--warn)';lbl=stockNum+' u. · reponer';}
       stockStr=`<span style="color:${col};font-family:'DM Mono',monospace;font-size:12px">${lbl}</span>`;
     }
-    return `<tr><td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${p.codigo||'—'}</td><td><strong>${p.nombre}</strong></td><td>${p.categoria?`<span class="badge b-blue">${p.categoria}</span>`:'—'}</td><td style="color:var(--muted);font-size:12px">${p.proveedor||'—'}</td><td><span class="badge b-gray">${p.tipo||'Producto'}</span></td><td>${stockStr}</td><td style="font-family:'DM Mono',monospace">${costo?money(costo):'—'}</td><td style="font-family:'DM Mono',monospace">${precio?money(precio):'—'}</td><td>${margenStr}</td><td><button class="action-btn" onclick="editModal('prod',${i})">Ver</button></td></tr>`;
+    return `<tr><td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${p.codigo||'—'}</td><td><strong>${p.nombre}</strong></td><td>${p.categoria?`<span class="badge b-blue">${p.categoria}</span>`:'—'}</td><td style="color:var(--muted);font-size:12px">${p.proveedor||'—'}</td><td><span class="badge b-gray">${p.tipo||'Producto'}</span></td><td>${stockStr}</td><td style="font-family:'DM Mono',monospace">${costo?money(costo):'—'}</td><td style="font-family:'DM Mono',monospace">${precio?money(precio):'—'}</td><td>${margenStr}</td><td style="white-space:nowrap"><button class="action-btn" onclick="editModal('prod',${i})">Ver</button>${esProd?` <button class="action-btn" onclick="openIngreso(${i})" title="Ingresar mercadería de este producto">Ingresar</button>`:''}</td></tr>`;
   }).join(''):`<tr><td colspan="10" class="empty-state">Sin productos cargados</td></tr>`;
 }
 
@@ -1226,7 +1242,23 @@ function generarPDF(tipo, i){
   doc.setLineWidth(0.5);
   doc.line(15,89,195,89);
 
-  // Item
+  // Ítems (uno o varios productos)
+  const itsPdf=itemsDeVenta(item);
+  let yDet=97;
+  if(itsPdf.length>1){
+    itsPdf.forEach(it=>{
+      if(yDet>255){doc.addPage();yDet=25;}
+      const c=parseNum(it.cantidad)||1,u=parseNum(it.precioUnit);
+      doc.setTextColor(...negro);doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+      const ls=doc.splitTextToSize(it.producto||'—',120);doc.text(ls,15,yDet);
+      doc.setFont('helvetica','bold');doc.text(money(r2(c*u)),175,yDet,'right');
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...gris);
+      doc.text(fmtCant(c)+' × '+money(u),15,yDet+ls.length*4.4);
+      yDet+=ls.length*4.4+7;
+    });
+    const listaM=parseNum(item.montoLista),descM=parseNum(item.descuento);
+    if(descM>0){doc.setFontSize(9);doc.setTextColor(...gris);doc.text('Subtotal '+money(listaM)+'  ·  Descuento '+descM+'%',15,yDet);yDet+=5.5;}
+  }else{
   doc.setTextColor(...negro);
   doc.setFont('helvetica','normal');
   doc.setFontSize(11);
@@ -1237,7 +1269,7 @@ function generarPDF(tipo, i){
   doc.text(money(item.monto),175,97,'right');
 
   // Cantidad x precio unitario y descuento
-  let yDet=97+prodLines.length*4.6+1.5;
+  yDet=97+prodLines.length*4.6+1.5;
   const cantPdf=parseNum(item.cantidad)||1,listaPdf=parseNum(item.montoLista)||parseNum(item.monto);
   const unitPdf=parseNum(item.precioUnit)||Math.round(listaPdf/cantPdf*100)/100,descPdf=parseNum(item.descuento);
   if(cantPdf!==1||descPdf>0){
@@ -1255,9 +1287,11 @@ function generarPDF(tipo, i){
     const descLines=doc.splitTextToSize(prod.descripcion,140);
     doc.text(descLines.slice(0,2),15,yDet+1);
   }
+  }
 
   // Línea total
-  const yTotal=118;
+  if(yDet>250){doc.addPage();yDet=25;}
+  const yTotal=Math.max(118,yDet+6);
   doc.setDrawColor(...borde);
   doc.setLineWidth(0.3);
   doc.line(15,yTotal,195,yTotal);
@@ -1390,21 +1424,390 @@ function asegurarNumeracion(){
 function nroComp(item){return String((item&&item.nro)||0).padStart(6,'0');}
 
 // STOCK: las ventas realizadas descuentan unidades del producto (y las devuelven si se editan o borran)
-function prodConStock(nombre){
-  const p=DB.productos.find(x=>x.nombre===nombre);
-  if(!p||(p.tipo||'Producto')!=='Producto'||p.stock===''||p.stock===undefined||p.stock===null)return null;
-  return p;
+// Valuación PEPS (primero entrado, primero salido): cada ingreso de mercadería es un lote con su costo;
+// las ventas consumen primero los lotes más viejos. p.stock sigue siendo el total de unidades.
+function r2(n){return Math.round((parseFloat(n)||0)*100)/100;}
+function tieneStock(p){return !!p&&(p.tipo||'Producto')==='Producto'&&!(p.stock===''||p.stock===undefined||p.stock===null);}
+function prodConStock(nombre){const p=DB.productos.find(x=>x.nombre===nombre);return tieneStock(p)?p:null;}
+function prodDeItem(it){return (it&&it.prodId&&DB.productos.find(x=>x.id===it.prodId))||DB.productos.find(x=>x.nombre===(it&&it.producto))||null;}
+function ordenarLotes(p){p.lotes=(p.lotes||[]).map((l,k)=>({l,k})).sort((a,b)=>(a.l.fecha||'').localeCompare(b.l.fecha||'')||a.k-b.k).map(o=>o.l);}
+function consumirLotes(p,q){
+  const out=[];let falta=r2(q);
+  (p.lotes||[]).forEach(l=>{if(falta<=0)return;const t=Math.min(parseNum(l.resto),falta);if(t>0){l.resto=r2(parseNum(l.resto)-t);falta=r2(falta-t);out.push({lote:l.id,fecha:l.fecha||'',cant:t,costo:parseNum(l.costo)});}});
+  if(falta>0)out.push({lote:null,fecha:'',cant:falta,costo:parseNum(p.costo)});
+  p.lotes=(p.lotes||[]).filter(l=>parseNum(l.resto)>0);
+  return out;
+}
+// Deja los lotes coherentes con el stock: si hay más unidades que lotes, el faltante entra al costo actual;
+// si hay menos (ajuste a mano, rotura), se descuenta de los lotes más viejos.
+function lotesDe(p){
+  if(!p)return [];
+  if(!Array.isArray(p.lotes))p.lotes=[];
+  if(!tieneStock(p)){p.lotes=[];return p.lotes;}
+  const st=Math.max(parseNum(p.stock),0),suma=r2(p.lotes.reduce((a,l)=>a+parseNum(l.resto),0));
+  if(st>suma){const n=r2(st-suma);p.lotes.push({id:generarId(),fecha:p.lotes.length?today():'',cant:n,resto:n,costo:parseNum(p.costo),origen:p.lotes.length?'Ajuste de stock':'Stock inicial'});ordenarLotes(p);}
+  else if(st<suma)consumirLotes(p,r2(suma-st));
+  return p.lotes;
+}
+function descontarStock(p,q){lotesDe(p);const peps=consumirLotes(p,q);p.stock=r2(parseNum(p.stock)-q);return peps;}
+function devolverStock(p,q,peps){
+  p.stock=r2(parseNum(p.stock)+q);
+  if(!Array.isArray(p.lotes))p.lotes=[];
+  (peps||[]).forEach(c=>{if(!c.lote)return;const l=p.lotes.find(x=>x.id===c.lote);if(l)l.resto=r2(parseNum(l.resto)+c.cant);else p.lotes.push({id:c.lote,fecha:c.fecha||'',cant:c.cant,resto:c.cant,costo:c.costo,origen:'Devolución'});});
+  ordenarLotes(p);lotesDe(p);
+}
+function valorStockPEPS(p){
+  if(!tieneStock(p))return 0;
+  let st=Math.max(parseNum(p.stock),0),v=0;const ls=p.lotes||[];
+  for(let k=ls.length-1;k>=0&&st>0;k--){const t=Math.min(parseNum(ls[k].resto),st);v+=t*parseNum(ls[k].costo);st-=t;}
+  if(st>0)v+=st*parseNum(p.costo);
+  return r2(v);
 }
 function moverStockVenta(prev,nueva){
-  if(prev&&prev.stockMov){const p=DB.productos.find(x=>x.nombre===prev.stockMov.prod);if(p)p.stock=Math.round((parseNum(p.stock)+parseNum(prev.stockMov.qty))*100)/100;}
+  if(prev&&prev.stockMov){
+    (Array.isArray(prev.stockMov)?prev.stockMov:[prev.stockMov]).forEach(m=>{const p=(m.prodId&&DB.productos.find(x=>x.id===m.prodId))||DB.productos.find(x=>x.nombre===m.prod);if(p)devolverStock(p,parseNum(m.qty),m.peps);});
+  }
   if(!nueva)return;
   delete nueva.stockMov;
   // Una venta que ya estaba realizada antes de existir el control de stock no descuenta al editarla
   const aplica=!prev||!!prev.stockMov||prev.estado!=='Realizada';
   if(nueva.estado==='Realizada'&&aplica){
-    const p=prodConStock(nueva.producto);
-    if(p){const q=parseNum(nueva.cantidad)||1;p.stock=Math.round((parseNum(p.stock)-q)*100)/100;nueva.stockMov={prod:p.nombre,qty:q};}
+    const movs=[];
+    itemsDeVenta(nueva).forEach(it=>{
+      const p=prodDeItem(it);if(!tieneStock(p))return;
+      const q=parseNum(it.cantidad)||1,peps=descontarStock(p,q);
+      movs.push({prodId:p.id,prod:p.nombre,qty:q,peps,costo:r2(peps.reduce((a,c)=>a+c.cant*c.costo,0))});
+    });
+    if(movs.length)nueva.stockMov=movs;
   }
+}
+// Punto de repedido sugerido: lo que se vende por día × días que tarda el proveedor + una reserva
+function consumoDiario(p){
+  if(!p)return 0;
+  const hoy=new Date(today()+'T00:00:00'),desde=new Date(hoy);desde.setDate(desde.getDate()-29);
+  const d0=desde.toISOString().slice(0,10);let u=0,primera=null;
+  DB.ventas.forEach(v=>{if(v.estado!=='Realizada'||!v.fecha)return;itemsDeVenta(v).forEach(it=>{if(prodDeItem(it)!==p)return;if(!primera||v.fecha<primera)primera=v.fecha;if(v.fecha>=d0)u+=parseNum(it.cantidad)||1;});});
+  if(!u)return 0;
+  const ini=primera>d0?primera:d0;
+  const dias=Math.max(7,Math.round((hoy-new Date(ini+'T00:00:00'))/864e5)+1);
+  return u/dias;
+}
+function sugerirRepedido(p,demora){
+  const cd=consumoDiario(p);if(!cd)return null;
+  const dem=Math.max(parseNum(demora),1),seg=Math.ceil(cd*Math.max(2,dem/2));
+  return {cd,dem,seg,pr:Math.ceil(cd*dem)+seg};
+}
+function updateRepedidoInfo(){
+  const info=document.getElementById('repedido-info');if(!info)return;
+  const p=modalState.t==='prod'&&modalState.i!==null?DB.productos[modalState.i]:null;
+  const dem=(document.getElementById('f-demora')||{value:''}).value;
+  const sg=p?sugerirRepedido(p,dem):null;
+  if(!sg){info.innerHTML='El punto de repedido es la cantidad a la que conviene hacer el pedido. Cuando el producto tenga ventas, te sugiero uno según lo que se vende.';return;}
+  const cdTxt=(Math.round(sg.cd*10)/10).toLocaleString('es-AR');
+  info.innerHTML=(dem===''?'Cargá los días que tarda el proveedor para afinar la sugerencia. ':'')+`Se venden unas ${cdTxt} u. por día. Con ${sg.dem} día${sg.dem>1?'s':''} de demora, conviene pedir cuando queden <strong>${sg.pr} u.</strong> (incluye ${sg.seg} de reserva). <button type="button" class="action-btn" onclick="document.getElementById('f-stockmin').value=${sg.pr}">Usar ${sg.pr}</button>`;
+}
+function lotesHTML(d){
+  if(!d||!tieneStock(d)||!Array.isArray(d.lotes)||!d.lotes.length)return '';
+  const filas=d.lotes.map(l=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${l.fecha?fmt(l.fecha):(l.origen||'Stock inicial')}${l.proveedor?' · '+escHTML(l.proveedor):''}</span><span style="font-family:'DM Mono',monospace">${fmtCant(l.resto)} u. × ${money(l.costo)}</span></div>`).join('');
+  return `<div class="form-row" style="font-size:12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px"><div style="color:var(--muted);margin-bottom:4px">Mercadería en stock por lote (se vende primero la más vieja) · valor ${money(valorStockPEPS(d))}</div>${filas}</div>`;
+}
+
+// INGRESO DE MERCADERÍA (crea un lote nuevo para PEPS)
+function openIngreso(idx){
+  const prods=DB.productos.filter(p=>(p.tipo||'Producto')==='Producto');
+  const sel=idx!=null?DB.productos[idx]:null;
+  modalState={t:'ing',i:null};
+  mContent.innerHTML=`<h3>Ingresar mercadería</h3>
+    <div class="form-row"><label>Producto *</label><input id="ing-scan" placeholder="Escaneá el código o elegí abajo" autocomplete="off" style="font-family:'DM Mono',monospace;margin-bottom:6px" onkeydown="onIngScan(event)">
+      <select id="ing-prod" onchange="onIngProd()"><option value="">— Elegí el producto —</option>${prods.map(p=>`<option value="${p.id}" ${sel&&sel.id===p.id?'selected':''}>${escHTML(p.nombre)}${p.codigo?' · '+escHTML(p.codigo):''}</option>`).join('')}</select>
+      <div id="ing-msg" style="font-size:12px;margin-top:4px;color:var(--muted)"></div></div>
+    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Cantidad *</label><input type="number" id="ing-cant" step="1" min="0" placeholder="0"></div><div style="flex:1"><label>Costo por unidad *</label><input type="number" id="ing-costo" step="0.01" placeholder="0"></div></div>
+    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Fecha</label><input type="date" id="ing-fecha" value="${today()}"></div><div style="flex:1"><label>Proveedor</label><input id="ing-prov" list="dl-proveedores" autocomplete="off">${dlProveedores()}</div></div>
+    <div class="form-row"><label style="display:flex;align-items:center;gap:7px;font-weight:400;cursor:pointer;color:var(--text)"><input type="checkbox" id="ing-gasto" style="width:auto"> Registrar la compra en Gastos (Costo de productos)</label></div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="guardarIngreso()">Guardar ingreso</button></div>`;
+  overlay.classList.add('open');
+  onIngProd();
+  const f=document.getElementById(sel?'ing-cant':'ing-scan');if(f&&pantallaConMouse())f.focus();
+}
+function onIngScan(e){
+  if(e.key!=='Enter')return;e.preventDefault();
+  const p=prodPorCodigo(e.target.value)||DB.productos.find(x=>(x.nombre||'').toLowerCase()===e.target.value.trim().toLowerCase());
+  const msg=document.getElementById('ing-msg');
+  if(!p){msg.style.color='var(--danger)';msg.textContent='No encontré ese código. Cargá el producto primero en Productos.';return;}
+  document.getElementById('ing-prod').value=p.id;e.target.value='';onIngProd();
+  const c=document.getElementById('ing-cant');if(c)c.focus();
+}
+function onIngProd(){
+  const p=DB.productos.find(x=>x.id===(document.getElementById('ing-prod')||{}).value);
+  const msg=document.getElementById('ing-msg');if(!msg)return;
+  msg.style.color='var(--muted)';
+  if(!p){msg.textContent='';return;}
+  const c=document.getElementById('ing-costo');if(c&&!c.value&&p.costo)c.value=p.costo;
+  const pv=document.getElementById('ing-prov');if(pv&&!pv.value&&p.proveedor)pv.value=p.proveedor;
+  msg.textContent='Stock actual: '+(tieneStock(p)?fmtCant(p.stock).replace(/^1$/,'1')+' u.':'sin cargar')+(parseNum(p.stockMin)>0?' · punto de repedido: '+p.stockMin+' u.':'');
+  if(tieneStock(p)&&parseNum(p.stock)===0)msg.textContent='Stock actual: 0 u.'+(parseNum(p.stockMin)>0?' · punto de repedido: '+p.stockMin+' u.':'');
+}
+function guardarIngreso(){
+  const p=DB.productos.find(x=>x.id===document.getElementById('ing-prod').value);
+  if(!p)return alert('Elegí el producto');
+  const cant=parseNum(document.getElementById('ing-cant').value),costo=parseNum(document.getElementById('ing-costo').value);
+  if(cant<=0)return alert('Cargá la cantidad que entró');
+  if(costo<=0&&!confirm('No cargaste el costo. ¿Guardar el ingreso con costo $0?'))return;
+  const fecha=document.getElementById('ing-fecha').value||today(),prov=document.getElementById('ing-prov').value.trim();
+  if(!p.tipo)p.tipo='Producto';
+  if(!tieneStock(p))p.stock=0;
+  lotesDe(p);
+  p.lotes.push({id:generarId(),fecha,cant,resto:cant,costo,origen:'Ingreso',proveedor:prov});
+  ordenarLotes(p);
+  p.stock=r2(parseNum(p.stock)+cant);
+  lotesDe(p);
+  if(costo>0)p.costo=costo;
+  if(prov)p.proveedor=prov;
+  if(document.getElementById('ing-gasto').checked)DB.gastos.unshift({id:generarId(),concepto:'Compra: '+p.nombre+' ('+fmtCant(cant)+' u.)',categoria:'Costo de productos',monto:r2(cant*costo),estado:'Pagado',fecha});
+  save();renderAll();closeModal();
+}
+
+// VENTAS CON VARIOS PRODUCTOS Y LECTOR DE CÓDIGO DE BARRAS
+var CF='Consumidor final';
+var ventaItems=[];
+function pantallaConMouse(){try{return window.matchMedia('(pointer:fine)').matches;}catch(e){return false;}}
+function normCod(s){return String(s==null?'':s).replace(/\s+/g,'').toLowerCase();}
+function prodPorCodigo(cod){const c=normCod(cod);if(!c)return null;return DB.productos.find(p=>normCod(p.codigo)===c)||null;}
+function itemsDeVenta(v){
+  if(v&&Array.isArray(v.items)&&v.items.length)return v.items.map(it=>Object.assign({},it));
+  if(!v||!(v.producto||v.descripcion))return [];
+  const cant=parseNum(v.cantidad)||1,lista=parseNum(v.montoLista)||parseNum(v.monto);
+  const p=DB.productos.find(x=>x.nombre===(v.producto||v.descripcion));
+  return [{prodId:p?p.id:'',producto:v.producto||v.descripcion,cantidad:cant,precioUnit:parseNum(v.precioUnit)||Math.round(lista/cant*100)/100}];
+}
+function unidadesVenta(v){return itemsDeVenta(v).reduce((a,it)=>a+(parseNum(it.cantidad)||1),0);}
+function prodOptsVenta(){
+  return '<option value="">+ Agregar de la lista de productos…</option>'+
+    DB.productos.map(p=>`<option value="${p.id}">${escHTML(p.nombre)}${p.precio?' ('+money(p.precio)+')':''}</option>`).join('')+
+    '<option value="__nuevo__">+ Producto o concepto nuevo…</option>';
+}
+function initVentaForm(d){
+  ventaItems=d?itemsDeVenta(d):[];
+  renderItemsVenta();onCliVentaInput();
+  const sc=document.getElementById('f-scan');if(sc&&!d&&pantallaConMouse())sc.focus();
+}
+function agregarItemVenta(p,cant){
+  cant=cant||1;
+  const ex=ventaItems.find(it=>(it.prodId&&it.prodId===p.id)||(!it.prodId&&it.producto===p.nombre));
+  if(ex)ex.cantidad=r2((parseNum(ex.cantidad)||0)+cant);
+  else ventaItems.push({prodId:p.id,producto:p.nombre,cantidad:cant,precioUnit:parseNum(p.precio)});
+  renderItemsVenta();
+}
+function avisoStockItem(it){
+  const p=prodDeItem(it);if(!tieneStock(p))return '';
+  const enCarrito=ventaItems.filter(x=>prodDeItem(x)===p).reduce((a,x)=>a+(parseNum(x.cantidad)||0),0);
+  const prev=modalState.i!==null&&DB.ventas[modalState.i]&&DB.ventas[modalState.i].stockMov;
+  const yaDescontado=(prev?(Array.isArray(prev)?prev:[prev]):[]).filter(m=>m.prodId===p.id||m.prod===p.nombre).reduce((a,m)=>a+parseNum(m.qty),0);
+  const quedan=r2(parseNum(p.stock)+yaDescontado-enCarrito);
+  if(quedan<0)return `<span style="color:var(--danger)">Stock insuficiente: hay ${fmtCant(parseNum(p.stock)+yaDescontado).replace(/^1$/,'1')} u.</span>`;
+  if(parseNum(p.stockMin)>0&&quedan<=parseNum(p.stockMin))return `<span style="color:var(--warn)">Quedan ${quedan} u. (reponer)</span>`;
+  return '';
+}
+function renderItemsVenta(){
+  const box=document.getElementById('f-items');if(!box)return;
+  if(!ventaItems.length){box.innerHTML='<div class="v-vacio">Todavía no agregaste productos.</div>';calcTotalVenta();return;}
+  box.innerHTML=ventaItems.map((it,k)=>{const av=avisoStockItem(it);return `<div class="v-item">
+    <div class="v-nom"><strong>${escHTML(it.producto)}</strong>${av?'<div style="font-size:11px">'+av+'</div>':''}</div>
+    <div class="v-nums"><input type="number" class="v-cant" value="${it.cantidad}" step="any" min="0" aria-label="Cantidad" oninput="setItemVenta(${k},'cantidad',this.value)">
+    <span class="v-x">×</span><input type="number" class="v-precio" value="${it.precioUnit}" step="0.01" aria-label="Precio unitario" oninput="setItemVenta(${k},'precioUnit',this.value)">
+    <span class="v-sub" id="v-sub-${k}">${money(r2((parseNum(it.cantidad)||0)*parseNum(it.precioUnit)))}</span>
+    <button type="button" class="v-del" title="Quitar" aria-label="Quitar" onclick="quitarItemVenta(${k})"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  </div>`;}).join('');
+  calcTotalVenta();
+}
+function setItemVenta(k,campo,val){const it=ventaItems[k];if(!it)return;it[campo]=val;const sub=document.getElementById('v-sub-'+k);if(sub)sub.textContent=money(r2((parseNum(it.cantidad)||0)*parseNum(it.precioUnit)));calcTotalVenta();}
+function quitarItemVenta(k){ventaItems.splice(k,1);renderItemsVenta();}
+function calcTotalVenta(){
+  const fin=document.getElementById('f-final');if(!fin)return;
+  const lista=r2(ventaItems.reduce((a,it)=>a+(parseNum(it.cantidad)||0)*parseNum(it.precioUnit),0));
+  const d=Math.min(Math.max(parseNum((document.getElementById('f-desc')||{value:0}).value),0),100);
+  const u=ventaItems.reduce((a,it)=>a+(parseNum(it.cantidad)||0),0);
+  fin.value=money(r2(lista*(1-d/100)))+(u?' — '+fmtCant(u)+' u.':'')+(d>0?' · '+d+'% desc.':'');
+}
+function onScanKey(e){if(e.key==='Enter'){e.preventDefault();buscarYAgregar(e.target.value);}}
+function buscarYAgregar(txt){
+  const q=String(txt||'').trim(),msg=document.getElementById('scan-msg'),inp=document.getElementById('f-scan');
+  if(!q)return;
+  let p=prodPorCodigo(q);
+  if(!p){
+    const t=q.toLowerCase();
+    p=DB.productos.find(x=>(x.nombre||'').toLowerCase()===t)||null;
+    if(!p){
+      const ms=DB.productos.filter(x=>((x.nombre||'')+' '+(x.codigo||'')).toLowerCase().includes(t));
+      if(ms.length===1)p=ms[0];
+      else if(ms.length>1){msg.innerHTML='<span style="color:var(--muted)">¿Cuál?</span> '+ms.slice(0,8).map(x=>`<button type="button" class="action-btn" style="margin:2px" onclick="elegirScan('${x.id}')">${escHTML(x.nombre)}</button>`).join('');return;}
+    }
+  }
+  if(p){agregarItemVenta(p,1);inp.value='';msg.innerHTML=`<span style="color:var(--accent)">Agregado: ${escHTML(p.nombre)}</span>`;if(pantallaConMouse())inp.focus();return;}
+  const esCod=/^[0-9]{4,}$/.test(q.replace(/\s/g,''));
+  msg.innerHTML=`<span style="color:var(--danger)">No encontré «${escHTML(q)}».</span> <button type="button" class="action-btn" onclick="nuevoDesdeScan()">Crear producto${esCod?' con este código':''}</button>`;
+}
+function elegirScan(id){const p=DB.productos.find(x=>x.id===id);if(!p)return;agregarItemVenta(p,1);const inp=document.getElementById('f-scan');inp.value='';document.getElementById('scan-msg').innerHTML=`<span style="color:var(--accent)">Agregado: ${escHTML(p.nombre)}</span>`;}
+function nuevoDesdeScan(){
+  const q=document.getElementById('f-scan').value.trim(),esCod=/^[0-9]{4,}$/.test(q.replace(/\s/g,''));
+  mostrarProdNuevoVenta(esCod?'':q,esCod?q:'');
+  document.getElementById('scan-msg').innerHTML='';
+}
+function mostrarProdNuevoVenta(nombre,cod){
+  const row=document.getElementById('row-prod-nuevo');if(!row)return;
+  row.style.display='';
+  document.getElementById('f-prod-nuevo').value=nombre||'';document.getElementById('f-prod-cod').value=cod||'';document.getElementById('f-prod-precio').value='';
+  document.getElementById('f-prod-nuevo').focus();
+}
+function onProdVentaSelect(sel){
+  const v=sel.value;sel.value='';
+  if(!v)return;
+  if(v==='__nuevo__'){mostrarProdNuevoVenta('','');return;}
+  const p=DB.productos.find(x=>x.id===v);if(p)agregarItemVenta(p,1);
+}
+function agregarProdNuevoVenta(){
+  const nombre=(document.getElementById('f-prod-nuevo').value||'').trim();
+  if(!nombre){alert('Escribí el nombre del producto o concepto');return false;}
+  const precio=parseNum(document.getElementById('f-prod-precio').value),cod=(document.getElementById('f-prod-cod').value||'').trim();
+  if(cod){const dup=prodPorCodigo(cod);if(dup){alert('Ese código ya es de "'+dup.nombre+'".');return false;}}
+  let p=DB.productos.find(x=>(x.nombre||'').toLowerCase()===nombre.toLowerCase());
+  if(!p&&document.getElementById('f-prod-guardar').checked){
+    p={id:generarId(),nombre,tipo:cod?'Producto':'Servicio',precio:precio||'',categoria:'',codigo:cod,costo:'',descripcion:''};
+    DB.productos.unshift(p);
+    const sel=document.getElementById('f-producto');if(sel)sel.innerHTML=prodOptsVenta();
+  }
+  if(p){if(precio&&!parseNum(p.precio))p.precio=precio;agregarItemVenta(p,1);const it=ventaItems.find(x=>x.prodId===p.id);if(it&&precio)it.precioUnit=precio;}
+  else ventaItems.push({prodId:'',producto:nombre,cantidad:1,precioUnit:precio});
+  document.getElementById('row-prod-nuevo').style.display='none';
+  renderItemsVenta();
+  return true;
+}
+// Cliente en la venta: se busca por nombre o teléfono; si no existe se crea con su WhatsApp
+function mismoTel(a,b){const x=String(a||'').replace(/\D/g,'').replace(/^549?/,'').replace(/^0/,''),y=String(b||'').replace(/\D/g,'').replace(/^549?/,'').replace(/^0/,'');if(x.length<6||y.length<6)return false;return x.endsWith(y.slice(-8))&&y.endsWith(x.slice(-8));}
+function buscarClienteTxt(t){
+  t=String(t||'').trim();if(!t)return null;const tl=t.toLowerCase();
+  const c=DB.clientes.find(x=>(x.nombre||'').trim().toLowerCase()===tl);if(c)return c;
+  if(t.replace(/\D/g,'').length>=6&&/^[\d\s+\-().]+$/.test(t))return DB.clientes.find(x=>mismoTel(x.tel,t))||null;
+  return null;
+}
+function dlClientesVenta(){return '<datalist id="dl-cli-venta">'+DB.clientes.map(c=>`<option value="${escHTML(c.nombre)}">${c.tel?escHTML(c.tel):''}</option>`).join('')+'</datalist>';}
+function onCliVentaInput(){
+  const inp=document.getElementById('f-cli'),hint=document.getElementById('cli-hint'),row=document.getElementById('row-cli-tel');if(!inp||!hint)return;
+  const t=inp.value.trim(),c=buscarClienteTxt(t),soloTel=/^[\d\s+\-().]+$/.test(t);
+  row.style.display=(t&&!c&&!soloTel&&t.toLowerCase()!==CF.toLowerCase())?'':'none';
+  if(!t||t.toLowerCase()===CF.toLowerCase())hint.textContent='Sin cliente: la venta queda a consumidor final y tiene que cobrarse en el momento.';
+  else if(c)hint.innerHTML='<span style="color:var(--accent)">Cliente guardado: '+escHTML(c.nombre)+(c.tel?' · '+escHTML(c.tel):'')+'</span>';
+  else if(soloTel)hint.innerHTML='<span style="color:var(--warn)">No hay ningún cliente con ese teléfono. Escribí el nombre.</span>';
+  else hint.textContent='Cliente nuevo: se guarda solo en Clientes.';
+}
+function resolverClienteVenta(){
+  const t=(document.getElementById('f-cli').value||'').trim();
+  if(!t||t.toLowerCase()===CF.toLowerCase())return CF;
+  const tel=((document.getElementById('f-cli-tel')||{value:''}).value||'').trim();
+  const c=buscarClienteTxt(t);
+  if(c){if(tel&&!c.tel)c.tel=tel;return c.nombre;}
+  if(/^[\d\s+\-().]+$/.test(t)){alert('No hay ningún cliente con ese teléfono. Escribí el nombre del cliente.');return null;}
+  if(tel){const otro=DB.clientes.find(x=>mismoTel(x.tel,tel));if(otro&&!confirm('Ese teléfono ya está cargado en "'+otro.nombre+'". ¿Crear igual el cliente "'+t+'"?'))return null;}
+  DB.clientes.unshift({id:generarId(),nombre:t,tel,email:'',notas:''});
+  return t;
+}
+function guardarVentaDesdeForm(obj){
+  const row=document.getElementById('row-prod-nuevo');
+  if(row&&row.style.display!=='none'&&(document.getElementById('f-prod-nuevo').value||'').trim()){if(agregarProdNuevoVenta()===false)return false;}
+  const items=ventaItems.filter(it=>(it.producto||'').trim()&&parseNum(it.cantidad)>0).map(it=>({prodId:it.prodId||'',producto:it.producto,cantidad:parseNum(it.cantidad),precioUnit:parseNum(it.precioUnit)}));
+  if(!items.length){alert('Agregá al menos un producto o servicio a la venta.');return false;}
+  const estado=document.getElementById('f-estado').value;
+  const chkPagada=document.getElementById('f-pagada');
+  const cliTxt=(document.getElementById('f-cli').value||'').trim();
+  const esCF=!cliTxt||cliTxt.toLowerCase()===CF.toLowerCase();
+  if(esCF&&estado==='Realizada'&&chkPagada&&!chkPagada.checked){alert('Para dejar la venta pendiente de cobro, cargá el nombre del cliente.');return false;}
+  if(esCF&&estado==='Realizada'&&!chkPagada&&obj.cliente&&obj.cliente!==CF){
+    const cob=DB.cobranzas.find(c=>c.ventaId===obj.id);if(cob&&cob.estado!=='Cobrado'){alert('Esta venta tiene una cobranza pendiente: dejá cargado el cliente.');return false;}
+  }
+  const cliSel=resolverClienteVenta();
+  if(cliSel===null)return false;
+  const cliAnt=obj.cliente;
+  obj.cliente=cliSel;
+  obj.items=items;
+  obj.producto=items.length===1?items[0].producto:items.map(it=>it.producto+(it.cantidad!==1?' x'+fmtCant(it.cantidad):'')).join(', ');
+  obj.descripcion=obj.producto;
+  obj.cantidad=items.length===1?items[0].cantidad:r2(items.reduce((a,it)=>a+it.cantidad,0));
+  obj.precioUnit=items.length===1?items[0].precioUnit:'';
+  obj.montoLista=r2(items.reduce((a,it)=>a+it.cantidad*it.precioUnit,0));
+  obj.descuento=Math.min(Math.max(parseNum(document.getElementById('f-desc').value),0),100);
+  obj.monto=r2(obj.montoLista*(1-obj.descuento/100));
+  obj.estado=estado;
+  obj.fecha=document.getElementById('f-fecha').value||today();
+  obj.fechaCobro=document.getElementById('f-fcobro').value||obj.fecha;
+  const recurAnt=obj.recurrencia;
+  obj.recurrencia=document.getElementById('f-recur').value;
+  if(obj.recurrencia!==recurAnt)obj.proxima=null;
+  if(chkPagada){DB.config=DB.config||{};DB.config.ventaCobrada=chkPagada.checked;}
+  if(obj.estado==='Realizada'){
+    const concepto=items.length===1?items[0].producto:'Venta N° '+nroComp(obj).replace(/^0+(?=.)/,'')+' ('+items.length+' productos)';
+    const ci=DB.cobranzas.findIndex(c=>c.ventaId===obj.id);
+    if(ci===-1){
+      const yaCobrada=!!(chkPagada&&chkPagada.checked)||obj.cliente===CF;
+      const nc={id:generarId(),ventaId:obj.id,cliente:obj.cliente,concepto,total:obj.monto,cobrado:yaCobrada?obj.monto:0,vencimiento:yaCobrada?obj.fecha:obj.fechaCobro,estado:yaCobrada?'Cobrado':'Pendiente'};
+      DB.cobranzas.unshift(nc);
+      if(yaCobrada)registrarPagoCC(nc);
+      else alert('Venta realizada. Cobranza generada automáticamente con vencimiento '+fmt(obj.fechaCobro)+'.');
+    }else{
+      const cb=DB.cobranzas[ci];
+      if(cliAnt&&cliAnt!==obj.cliente&&DB.cuentaCorriente[cliAnt]){DB.cuentaCorriente[cliAnt]=DB.cuentaCorriente[cliAnt].filter(m=>m.refId!=='venta_'+obj.id&&m.refId!=='cob_'+cb.id);}
+      cb.cliente=obj.cliente;cb.concepto=concepto;cb.total=obj.monto;cb.vencimiento=obj.fechaCobro;
+      if(cb.estado==='Cobrado')cb.cobrado=obj.monto;
+      if(cb.estado==='Cobrado')registrarPagoCC(cb);
+    }
+    syncCC(obj.cliente,'Venta: '+(obj.producto||'sin descripción'),obj.monto,'Cargo',obj.fecha,'venta_'+obj.id);
+  }
+  return true;
+}
+
+// CARGA RÁPIDA DE CLIENTES (pegar una lista: nombre y teléfono por renglón)
+function parsearClientes(txt){
+  const out=[];
+  String(txt||'').split(/\r?\n/).forEach(l=>{
+    l=l.trim();if(!l)return;
+    let nombre='',tel='';
+    const partes=l.split(/\t|;|,/).map(x=>x.trim()).filter(Boolean);
+    if(partes.length>=2&&/\d{6,}/.test(partes[1].replace(/\D/g,''))){nombre=partes[0];tel=partes[1];}
+    else{const m=l.match(/^(.*?)[\s,;:\-]*(\+?[\d][\d\s\-().]{5,})$/);if(m&&m[1].trim()){nombre=m[1].trim();tel=m[2].trim();}else nombre=partes[0]||l;}
+    nombre=nombre.replace(/\s+/g,' ').trim();
+    if(nombre)out.push({nombre,tel});
+  });
+  return out;
+}
+function openCargaRapida(){
+  modalState={t:'rapida',i:null};
+  mContent.innerHTML=`<h3>Carga rápida de clientes</h3>
+    <p style="font-size:12px;color:var(--muted);margin:-6px 0 10px">Pegá o escribí un cliente por renglón: nombre y teléfono. Sirve para pasar las planillas en papel o una lista de Excel (columnas nombre y teléfono).</p>
+    <div class="form-row"><textarea id="rap-txt" style="min-height:160px;font-family:'DM Mono',monospace;font-size:12px" placeholder="María López 3437 123456&#10;Juan Pérez, 343-4555666&#10;Ana Díaz" oninput="previewCargaRapida()"></textarea></div>
+    <div id="rap-prev" style="font-size:12px;color:var(--muted)"></div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="rap-btn" onclick="guardarCargaRapida()">Agregar</button></div>`;
+  overlay.classList.add('open');
+  previewCargaRapida();
+}
+function clasificarCarga(lista){
+  const nuevos=[],repetidos=[];
+  lista.forEach(c=>{
+    const dup=DB.clientes.find(x=>(x.nombre||'').trim().toLowerCase()===c.nombre.toLowerCase()||(c.tel&&mismoTel(x.tel,c.tel)))||nuevos.find(x=>x.nombre.toLowerCase()===c.nombre.toLowerCase()||(c.tel&&mismoTel(x.tel,c.tel)));
+    (dup?repetidos:nuevos).push(c);
+  });
+  return {nuevos,repetidos};
+}
+function previewCargaRapida(){
+  const {nuevos,repetidos}=clasificarCarga(parsearClientes(document.getElementById('rap-txt').value));
+  const sinTel=nuevos.filter(c=>!c.tel).length;
+  document.getElementById('rap-prev').innerHTML=nuevos.length||repetidos.length?`${nuevos.length} cliente${nuevos.length===1?'':'s'} nuevo${nuevos.length===1?'':'s'}${sinTel?' ('+sinTel+' sin teléfono)':''}${repetidos.length?' · '+repetidos.length+' ya estaba'+(repetidos.length===1?'':'n')+' cargado'+(repetidos.length===1?'':'s')+' y no se repite'+(repetidos.length===1?'':'n'):''}.`:'';
+  const b=document.getElementById('rap-btn');if(b)b.textContent=nuevos.length?'Agregar '+nuevos.length:'Agregar';
+}
+function guardarCargaRapida(){
+  const {nuevos}=clasificarCarga(parsearClientes(document.getElementById('rap-txt').value));
+  if(!nuevos.length)return alert('No hay clientes nuevos para agregar.');
+  nuevos.slice().reverse().forEach(c=>DB.clientes.unshift({id:generarId(),nombre:c.nombre,tel:c.tel,email:'',notas:''}));
+  save();renderAll();closeModal();
+  alert('Listo: se agregaron '+nuevos.length+' cliente'+(nuevos.length===1?'':'s')+'.');
 }
 
 // TICKET 80 mm PARA IMPRESORA TÉRMICA
@@ -1452,9 +1855,15 @@ function ticketComprobante(item,esPre,c){
   let h=ticketCabecera(c)+'<div class="hr"></div>';
   h+=`<div class="c tit">${esPre?'PRESUPUESTO':'COMPROBANTE DE VENTA'}</div>`;
   h+=`<div class="row sm"><span>N° ${nroComp(item)}</span><span>Fecha ${fmt(item.fecha||today())}</span></div>`;
-  if(item.cliente)h+=`<div class="sm">Cliente: <span class="b">${escHTML(item.cliente)}</span></div>`;
+  if(item.cliente&&item.cliente!==CF)h+=`<div class="sm">Cliente: <span class="b">${escHTML(item.cliente)}</span></div>`;
   h+='<div class="hr"></div>';
-  h+=`<div class="item"><div class="b">${escHTML(item.producto||item.descripcion||'Sin descripción')}</div><div class="row"><span>${fmtCant(cant)} x ${money(unit)}</span><span>${money(lista)}</span></div></div>`;
+  const its=itemsDeVenta(item);
+  if(its.length){
+    h+='<div class="row sm b" style="margin-bottom:1mm"><span>Cant. x Precio</span><span>Importe</span></div>';
+    its.forEach(it=>{const c=parseNum(it.cantidad)||1,u=parseNum(it.precioUnit);h+=`<div class="item"><div class="b">${escHTML(it.producto)}</div><div class="row"><span>${fmtCant(c)} x ${money(u)}</span><span>${money(r2(c*u))}</span></div></div>`;});
+    const uds=its.reduce((a,it)=>a+(parseNum(it.cantidad)||1),0);
+    if(its.length>1)h+=`<div class="sm">${its.length} productos · ${fmtCant(uds)} unidades</div>`;
+  }else h+=`<div class="item"><div class="b">Sin descripción</div><div class="row"><span>${fmtCant(cant)} x ${money(unit)}</span><span>${money(lista)}</span></div></div>`;
   h+='<div class="hr"></div>';
   if(desc>0)h+=`<div class="row"><span>Subtotal</span><span>${money(lista)}</span></div><div class="row"><span>Descuento ${desc}%</span><span>-${money(lista-total)}</span></div>`;
   h+=`<div class="row tot"><span>TOTAL</span><span>${money(total)}</span></div>`;
@@ -1518,13 +1927,13 @@ function imprimirTicketCC(){
 function ticketPrueba(){
   const t=window._logoTmp||{};
   const c=Object.assign({},leerMiNegocio(),{logo:t.logo||''});
-  const ejemplo={nro:0,fecha:today(),cliente:'Consumidor final',producto:'Producto de prueba',cantidad:2,precioUnit:1500,montoLista:3000,descuento:0,monto:3000};
+  const ejemplo={nro:0,fecha:today(),cliente:CF,producto:'Producto de prueba, Otro producto',items:[{producto:'Producto de prueba',cantidad:2,precioUnit:1500},{producto:'Otro producto',cantidad:1,precioUnit:2500}],cantidad:3,montoLista:5500,descuento:0,monto:5500};
   imprimirTicketDoc(ticketComprobante(ejemplo,false,c));
 }
 
 // CC AUTO-SYNC: registra movimiento en CC cuando se guarda una venta/cobranza
 function syncCC(clienteNombre, concepto, monto, tipo, fecha, refId){
-  if(!clienteNombre||!monto)return;
+  if(!clienteNombre||!monto||clienteNombre===CF)return;
   if(!DB.cuentaCorriente[clienteNombre])DB.cuentaCorriente[clienteNombre]=[];
   // Evitar duplicados por refId
   const existe=DB.cuentaCorriente[clienteNombre].find(m=>m.refId===refId);
@@ -1552,25 +1961,30 @@ function renderAll(){procesarRecurrentes();asegurarNumeracion();actualizarVencid
 const FORMS={
   cli:(d={})=>`<h3>${d.nombre?'Editar cliente':'Nuevo cliente'}</h3>
     <div class="form-row"><label>Nombre *</label><input id="f-nombre" value="${d.nombre||''}" placeholder="Nombre o razón social"></div>
-    <div class="form-row"><label>Teléfono</label><input id="f-tel" value="${d.tel||''}" placeholder="343-4XXXXXX"></div>
+    <div class="form-row"><label>Teléfono (WhatsApp)</label><input id="f-tel" type="tel" inputmode="tel" value="${d.tel||''}" placeholder="343-4XXXXXX"></div>
     <div class="form-row"><label>Email</label><input id="f-email" value="${d.email||''}"></div>
     <div class="form-row"><label>Notas</label><textarea id="f-notas">${d.notas||''}</textarea></div>`,
-  ven:(d={})=>`<h3>${d.cliente?'Editar venta':'Nueva venta'}</h3>
-    <div class="form-row"><label>Cliente *</label><select id="f-cliente" onchange="onCliSelect(this)">${cliOpts(d.cliente)}</select></div>
-    ${rowCliNuevo()}
-    <div class="form-row"><label>Producto / Servicio</label><select id="f-producto" onchange="onProdSelect(this)">${prodOpts(d.producto||d.descripcion)}</select></div>
-    <div class="form-row" id="row-prod-nuevo" style="display:none">
-      <label>Nombre del nuevo producto/servicio *</label><input id="f-prod-nuevo" placeholder="Ej: Mantenimiento web mensual">
+  ven:(d={})=>`<h3>${d.id?'Editar venta':'Nueva venta'}</h3>
+    <div class="form-row"><label>Productos</label><input id="f-scan" placeholder="Escaneá el código de barras o escribí y tocá Enter" autocomplete="off" onkeydown="onScanKey(event)" style="font-family:'DM Mono',monospace">
+      <div id="scan-msg" style="font-size:12px;margin-top:4px"></div></div>
+    <div id="f-items" class="v-items"></div>
+    <div class="form-row"><select id="f-producto" onchange="onProdVentaSelect(this)">${prodOptsVenta()}</select></div>
+    <div class="form-row" id="row-prod-nuevo" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px">
+      <label>Nombre del producto/servicio *</label><input id="f-prod-nuevo" placeholder="Ej: Pañales talle G x 30">
+      <div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1"><label>Precio</label><input type="number" id="f-prod-precio" step="0.01" placeholder="0"></div><div style="flex:1"><label>Código de barras</label><input id="f-prod-cod" placeholder="Opcional" style="font-family:'DM Mono',monospace"></div></div>
       <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin-top:6px;cursor:pointer"><input type="checkbox" id="f-prod-guardar" checked style="width:auto"> Guardarlo en el catálogo de productos</label>
+      <button type="button" class="btn btn-sm btn-primary" style="margin-top:8px" onclick="agregarProdNuevoVenta()">Agregar a la venta</button>
     </div>
-    <div class="form-row" style="display:flex;gap:8px"><div style="flex:0 0 32%"><label>Cantidad</label><input type="number" id="f-cant" value="${d.cantidad||1}" step="any" min="0" oninput="calcVentaFinal()"></div><div style="flex:1"><label>Precio unitario</label><input type="number" id="f-monto" value="${d.precioUnit||((d.montoLista||d.monto)?Math.round(parseNum(d.montoLista||d.monto)/(parseNum(d.cantidad)||1)*100)/100:'')}" step="0.01" oninput="calcVentaFinal()"></div></div>
-    <div class="form-row"><label>Descuento % (opcional)</label><input type="number" id="f-desc" value="${d.descuento||''}" step="0.01" min="0" max="100" placeholder="0" oninput="calcVentaFinal()"></div>
-    <div class="form-row"><label>Total final</label><input id="f-final" disabled style="background:var(--bg);font-family:'DM Mono',monospace"></div>
-    <div class="form-row"><label>Estado</label><select id="f-estado"><option ${d.estado==='Consulta'?'selected':''}>Consulta</option><option ${d.estado==='Realizada'?'selected':''}>Realizada</option></select></div>
-    ${d.id?'':`<div class="form-row"><label style="display:flex;align-items:center;gap:7px;font-weight:400;cursor:pointer;color:var(--text)"><input type="checkbox" id="f-pagada" style="width:auto" ${(DB.config||{}).ventaCobrada?'checked':''}> Ya la cobré (pago en el momento)</label><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px">Si la marcás, la venta realizada queda cobrada y no genera una cobranza pendiente.</span></div>`}
+    <div class="form-row"><label>Cliente</label><input id="f-cli" value="${d.cliente&&d.cliente!==CF?escHTML(d.cliente):''}" list="dl-cli-venta" placeholder="Nombre o teléfono. Vacío = consumidor final" autocomplete="off" oninput="onCliVentaInput()">${dlClientesVenta()}
+      <div id="cli-hint" style="font-size:11px;color:var(--muted);margin-top:3px"></div></div>
+    <div class="form-row" id="row-cli-tel" style="display:none"><label>WhatsApp del cliente nuevo (opcional)</label><input id="f-cli-tel" type="tel" inputmode="tel" placeholder="343-4XXXXXX"></div>
+    <div class="form-row" style="display:flex;gap:8px"><div style="flex:0 0 34%"><label>Descuento %</label><input type="number" id="f-desc" value="${d.descuento||''}" step="0.01" min="0" max="100" placeholder="0" oninput="calcTotalVenta()"></div><div style="flex:1"><label>Total final</label><input id="f-final" disabled style="background:var(--bg);font-family:'DM Mono',monospace;font-weight:600"></div></div>
+    ${d.id?'':`<div class="form-row"><label style="display:flex;align-items:center;gap:7px;font-weight:400;cursor:pointer;color:var(--text)"><input type="checkbox" id="f-pagada" style="width:auto" ${(DB.config||{}).ventaCobrada!==false?'checked':''}> Ya la cobré (pago en el momento)</label><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px">Si la desmarcás, se genera una cobranza pendiente.</span></div>`}
+    <details class="v-mas"${d.id&&(d.estado==='Consulta'||(d.recurrencia&&d.recurrencia!=='Única'))?' open':''}><summary>Más opciones (estado, fechas, si se repite)</summary>
+    <div class="form-row" style="margin-top:10px"><label>Estado</label><select id="f-estado"><option ${d.estado==='Consulta'?'selected':''}>Consulta</option><option ${(d.estado==='Realizada'||!d.id)?'selected':''}>Realizada</option></select></div>
     <div class="form-row"><label>Fecha de la venta</label><input type="date" id="f-fecha" value="${d.fecha||today()}"></div>
     <div class="form-row"><label>Fecha pactada de cobro</label><input type="date" id="f-fcobro" value="${d.fechaCobro||d.fecha||today()}"></div>
-    <div class="form-row"><label>¿Se repite?</label><select id="f-recur"><option ${(!d.recurrencia||d.recurrencia==='Única')?'selected':''}>Única</option><option ${d.recurrencia==='Semanal'?'selected':''}>Semanal</option><option ${d.recurrencia==='Quincenal'?'selected':''}>Quincenal</option><option ${d.recurrencia==='Mensual'?'selected':''}>Mensual</option><option ${d.recurrencia==='Anual'?'selected':''}>Anual</option></select><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px">Si se repite, cada período se genera sola la venta y su cobranza.</span></div>`,
+    <div class="form-row"><label>¿Se repite?</label><select id="f-recur"><option ${(!d.recurrencia||d.recurrencia==='Única')?'selected':''}>Única</option><option ${d.recurrencia==='Semanal'?'selected':''}>Semanal</option><option ${d.recurrencia==='Quincenal'?'selected':''}>Quincenal</option><option ${d.recurrencia==='Mensual'?'selected':''}>Mensual</option><option ${d.recurrencia==='Anual'?'selected':''}>Anual</option></select><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px">Si se repite, cada período se genera sola la venta y su cobranza.</span></div></details>`,
   lead:(d={})=>`<h3>${d.contacto?'Editar consulta':'Nueva consulta'}</h3>
     <div class="form-row"><label>Contacto *</label><input id="f-contacto" value="${d.contacto||''}" list="dl-clientes" placeholder="Escribí un nombre nuevo o elegí un cliente guardado" autocomplete="off">${dlClientes()}</div>
     <div class="form-row"><label>Teléfono (WhatsApp)</label><input id="f-tel" value="${d.tel||''}" placeholder="Se completa solo si elegís un cliente con teléfono"></div>
@@ -1607,10 +2021,13 @@ const FORMS={
     <div class="form-row"><label>Fecha</label><input type="date" id="f-fecha" value="${d.fecha||today()}"></div>`,
   prod:(d={})=>`<h3>${d.nombre?'Editar producto':'Nuevo producto / servicio'}</h3>
     <div class="form-row"><label>Nombre *</label><input id="f-nombre" value="${d.nombre||''}" placeholder="Ej: Diseño de logo, Consultoría..."></div>
-    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Código (opcional)</label><input id="f-codigo" value="${d.codigo||''}" placeholder="Ej: SRV-001"></div><div style="flex:1"><label>Tipo</label><select id="f-tipo"><option ${d.tipo==='Producto'?'selected':''}>Producto</option><option ${d.tipo==='Servicio'?'selected':''}>Servicio</option></select></div></div>
+    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Código de barras</label><input id="f-codigo" value="${escHTML(d.codigo||'')}" placeholder="Escaneá o escribí" autocomplete="off" style="font-family:'DM Mono',monospace" onkeydown="if(event.key==='Enter')event.preventDefault()"></div><div style="flex:1"><label>Tipo</label><select id="f-tipo"><option ${d.tipo==='Producto'?'selected':''}>Producto</option><option ${d.tipo==='Servicio'?'selected':''}>Servicio</option></select></div></div>
     <div class="form-row"><label>Categoría</label><input id="f-categoria" value="${d.categoria||''}" list="dl-categorias" placeholder="Ej: Diseño, Mantenimiento, Mercadería..." autocomplete="off">${dlCategorias()}</div>
     <div class="form-row"><label>Proveedor</label><input id="f-proveedor" value="${d.proveedor||''}" list="dl-proveedores" placeholder="A quién se lo comprás" autocomplete="off">${dlProveedores()}</div>
-    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Stock (unidades)</label><input type="number" id="f-stock" value="${d.stock??''}" step="1" placeholder="Solo productos"></div><div style="flex:1"><label>Stock mínimo</label><input type="number" id="f-stockmin" value="${d.stockMin??''}" step="1" placeholder="Avisá al llegar a..."></div></div>
+    <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Stock (unidades)</label><input type="number" id="f-stock" value="${d.stock??''}" step="1" placeholder="Solo productos"></div><div style="flex:1"><label>Punto de repedido</label><input type="number" id="f-stockmin" value="${d.stockMin??''}" step="1" placeholder="Avisá al llegar a..."></div></div>
+    <div class="form-row" style="display:flex;gap:8px;align-items:flex-end"><div style="flex:1"><label>Días que tarda el proveedor</label><input type="number" id="f-demora" value="${d.demora??''}" step="1" min="0" placeholder="Ej: 7" oninput="updateRepedidoInfo()"></div><div style="flex:1"></div></div>
+    <div class="form-row" id="repedido-info" style="font-size:12px;color:var(--muted)"></div>
+    ${lotesHTML(d)}
     <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Costo</label><input type="number" id="f-costo" value="${d.costo||''}" step="0.01" placeholder="0" oninput="calcMargen()"></div><div style="flex:1"><label>IVA</label><select id="f-iva" onchange="onIvaChange()"><option value="0" ${String(d.iva)==='0'?'selected':''}>0% (exento)</option><option value="10.5" ${String(d.iva)==='10.5'?'selected':''}>10,5%</option><option value="21" ${(d.iva===undefined||String(d.iva)==='21')?'selected':''}>21%</option><option value="27" ${String(d.iva)==='27'?'selected':''}>27%</option></select></div></div>
     <div class="form-row" style="display:flex;gap:8px"><div style="flex:1"><label>Margen % deseado</label><input type="number" id="f-margen" step="0.01" placeholder="Ej: 40" oninput="aplicarMargen()"></div><div style="flex:1"><label>Precio de venta (con IVA)</label><input type="number" id="f-precio" value="${d.precio||''}" step="0.01" placeholder="0" oninput="calcMargen()"></div></div>
     <div class="form-row" id="margen-info" style="font-size:12px;color:var(--muted)"></div>
@@ -1624,7 +2041,7 @@ function handleOverlayClick(e){if(e.target===overlay)closeModal();}
 function closeModal(){overlay.classList.remove('open');}
 function openModal(t){
   modalState={t,i:null};
-  mContent.innerHTML=FORMS[t]()+`<div class="modal-footer"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveForm()">Guardar</button></div>`;
+  mContent.innerHTML=FORMS[t]()+`<div class="modal-footer"><button class="btn" onclick="closeModal()">Cancelar</button>${t==='cli'?'<button class="btn" onclick="saveForm(true)">Guardar y cargar otro</button>':''}<button class="btn btn-primary" onclick="saveForm()">Guardar</button></div>`;
   overlay.classList.add('open');
   afterFormRender(t);
 }
@@ -1636,54 +2053,27 @@ function editModal(t,i){
   afterFormRender(t);
 }
 function afterFormRender(t){
-  if(t==='ven'||t==='pre')calcVentaFinal();
-  if(t==='prod')calcMargen();
+  if(t==='ven')initVentaForm(modalState.i!==null?DB.ventas[modalState.i]:null);
+  if(t==='pre')calcVentaFinal();
+  if(t==='prod'){calcMargen();updateRepedidoInfo();}
+  if(t==='cli'&&modalState.i===null&&pantallaConMouse()){const n=document.getElementById('f-nombre');if(n)n.focus();}
 }
 function getList(t){return t==='cli'?DB.clientes:t==='ven'?DB.ventas:t==='lead'?DB.leads:t==='cob'?DB.cobranzas:t==='pre'?DB.presupuestos:t==='gas'?DB.gastos:DB.productos;}
 function delItem(){if(!confirm('¿Eliminar?'))return;const{t,i}=modalState;if(t==='ven')moverStockVenta(DB.ventas[i],null);getList(t).splice(i,1);save();renderAll();closeModal();}
-function saveForm(){
+function saveForm(otro){
   const{t,i}=modalState;const list=getList(t);
   let obj=i!==null?{...list[i]}:{id:generarId()};
   if(i!==null&&!obj.id)obj.id=generarId();
   if(t==='cli'){
-    obj.nombre=document.getElementById('f-nombre').value;obj.tel=document.getElementById('f-tel').value;obj.email=document.getElementById('f-email').value;obj.notas=document.getElementById('f-notas').value;
+    obj.nombre=document.getElementById('f-nombre').value.trim();obj.tel=document.getElementById('f-tel').value.trim();obj.email=document.getElementById('f-email').value.trim();obj.notas=document.getElementById('f-notas').value;
     if(!obj.nombre)return alert('Nombre requerido');
+    const dupNom=DB.clientes.find((c,k)=>k!==i&&(c.nombre||'').trim().toLowerCase()===obj.nombre.toLowerCase());
+    if(dupNom)return alert('Ya tenés un cliente llamado "'+dupNom.nombre+'".');
+    const dupTel=obj.tel&&DB.clientes.find((c,k)=>k!==i&&mismoTel(c.tel,obj.tel));
+    if(dupTel&&!confirm('Ese teléfono ya está cargado en "'+dupTel.nombre+'". ¿Guardarlo igual?'))return;
   }else if(t==='ven'){
-    const cliSel=resolverCliente();
-    if(cliSel===null)return alert('Escribí el nombre del nuevo cliente');
-    obj.cliente=cliSel;
-    if(!obj.cliente)return alert('Cliente requerido');
-    const prodV=resolverProducto();
-    if(prodV===null)return alert('Escribí el nombre del nuevo producto/servicio');
-    obj.producto=prodV;
-    obj.descripcion=obj.producto;
-    obj.cantidad=parseNum(document.getElementById('f-cant').value)||1;
-    obj.precioUnit=parseNum(document.getElementById('f-monto').value);
-    obj.montoLista=Math.round(obj.precioUnit*obj.cantidad*100)/100;
-    obj.descuento=Math.min(Math.max(parseNum(document.getElementById('f-desc').value),0),100);
-    obj.monto=Math.round(obj.montoLista*(1-obj.descuento/100)*100)/100;
-    obj.estado=document.getElementById('f-estado').value;
-    obj.fecha=document.getElementById('f-fecha').value;
-    obj.fechaCobro=document.getElementById('f-fcobro').value||obj.fecha;
-    const recurAnt=obj.recurrencia;
-    obj.recurrencia=document.getElementById('f-recur').value;
-    if(obj.recurrencia!==recurAnt)obj.proxima=null;
-    const chkPagada=document.getElementById('f-pagada');
-    if(chkPagada){DB.config=DB.config||{};DB.config.ventaCobrada=chkPagada.checked;}
-    if(obj.estado==='Realizada'){
-      const ci=DB.cobranzas.findIndex(c=>c.ventaId===obj.id);
-      if(ci===-1){
-        const yaCobrada=!!(chkPagada&&chkPagada.checked);
-        const nc={id:generarId(),ventaId:obj.id,cliente:obj.cliente,concepto:obj.producto||'Venta',total:obj.monto,cobrado:yaCobrada?obj.monto:0,vencimiento:obj.fechaCobro,estado:yaCobrada?'Cobrado':'Pendiente'};
-        DB.cobranzas.unshift(nc);
-        if(yaCobrada)registrarPagoCC(nc);
-        else alert('Venta realizada. Cobranza generada automáticamente con vencimiento '+fmt(obj.fechaCobro)+'.');
-      }else{
-        DB.cobranzas[ci].cliente=obj.cliente;DB.cobranzas[ci].concepto=obj.producto||'Venta';DB.cobranzas[ci].total=obj.monto;DB.cobranzas[ci].vencimiento=obj.fechaCobro;
-      }
-      // Sync CC: cargo por la venta
-      syncCC(obj.cliente,'Venta: '+(obj.producto||'sin descripción'),obj.monto,'Cargo',obj.fecha,'venta_'+obj.id);
-    }
+    const r=guardarVentaDesdeForm(obj);
+    if(r===false)return;
   }else if(t==='lead'){
     obj.contacto=document.getElementById('f-contacto').value;obj.tel=document.getElementById('f-tel').value;obj.interes=document.getElementById('f-interes').value;obj.canal=document.getElementById('f-canal').value;obj.estado=document.getElementById('f-estado').value;obj.fecha=document.getElementById('f-fecha').value;
     if(!obj.contacto)return alert('Contacto requerido');
@@ -1722,12 +2112,18 @@ function saveForm(){
     obj.concepto=document.getElementById('f-concepto').value;obj.categoria=document.getElementById('f-categoria').value;obj.monto=document.getElementById('f-monto').value;obj.estado=document.getElementById('f-estado').value;obj.fecha=document.getElementById('f-fecha').value;
     if(!obj.concepto)return alert('Concepto requerido');if(!obj.monto)return alert('Monto requerido');
   }else if(t==='prod'){
-    obj.nombre=document.getElementById('f-nombre').value;obj.codigo=document.getElementById('f-codigo').value;obj.categoria=(document.getElementById('f-categoria').value||'').trim();obj.proveedor=(document.getElementById('f-proveedor').value||'').trim();obj.tipo=document.getElementById('f-tipo').value;obj.stock=document.getElementById('f-stock').value;obj.stockMin=document.getElementById('f-stockmin').value;obj.costo=document.getElementById('f-costo').value;obj.iva=document.getElementById('f-iva').value;obj.precio=document.getElementById('f-precio').value;obj.descripcion=document.getElementById('f-descripcion').value;
+    obj.nombre=document.getElementById('f-nombre').value;obj.codigo=document.getElementById('f-codigo').value;obj.categoria=(document.getElementById('f-categoria').value||'').trim();obj.proveedor=(document.getElementById('f-proveedor').value||'').trim();obj.tipo=document.getElementById('f-tipo').value;obj.stock=document.getElementById('f-stock').value;obj.stockMin=document.getElementById('f-stockmin').value;obj.costo=document.getElementById('f-costo').value;obj.iva=document.getElementById('f-iva').value;obj.precio=document.getElementById('f-precio').value;obj.descripcion=document.getElementById('f-descripcion').value;obj.demora=document.getElementById('f-demora').value;
+    obj.codigo=(obj.codigo||'').trim();
     if(!obj.nombre)return alert('Nombre requerido');
+    const dupCod=obj.codigo&&DB.productos.find((p,k)=>k!==i&&normCod(p.codigo)===normCod(obj.codigo));
+    if(dupCod)return alert('Ese código ya lo tiene "'+dupCod.nombre+'". Cada código tiene que ser de un solo producto.');
   }
   if(t==='ven')moverStockVenta(i!==null?list[i]:null,obj);
   if(i!==null)list[i]=obj;else list.unshift(obj);
-  save();renderAll();closeModal();
+  if(t==='prod')lotesDe(obj);
+  save();renderAll();
+  if(otro&&t==='cli'&&i===null){openModal('cli');const h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--accent);margin:-8px 0 10px';h.textContent='Guardado: '+obj.nombre+'. Cargá el siguiente.';mContent.querySelector('h3').after(h);return;}
+  closeModal();
   if(t==='ven'&&i===null&&(DB.config||{}).ticketAuto){const idx=DB.ventas.indexOf(obj);if(idx>-1)setTimeout(()=>imprimirTicket('ven',idx),150);}
 }
 
