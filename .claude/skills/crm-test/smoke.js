@@ -56,34 +56,12 @@ const ok = (name, pass, info = '') => { results.push({ name, pass }); console.lo
     const modales = await page.evaluate(ts => ts.map(t => { try { openModal(t); const o = document.querySelector('.overlay.open, #overlay.open') || overlay.classList.contains('open'); closeModal(); return !!o; } catch (e) { return t + ':' + e.message; } }), tipos);
     ok('3. Abren los 7 modales', modales.every(x => x === true), JSON.stringify(modales));
 
-    // 4. Flujo estrella: venta con cliente nuevo + producto nuevo + descuento -> cobranza con fecha pactada
-    const flujo = await page.evaluate(() => {
-      const nCob = DB.cobranzas.length;
-      openModal('ven');
-      const sel = document.getElementById('f-cliente'); sel.value = '__nuevo__'; sel.dispatchEvent(new Event('change'));
-      document.getElementById('f-cli-nuevo').value = 'Cliente Test Smoke';
-      const ps = document.getElementById('f-producto'); ps.value = '__nuevo__'; ps.dispatchEvent(new Event('change'));
-      document.getElementById('f-prod-nuevo').value = 'Producto Test Smoke';
-      document.getElementById('f-cant').value = '2';
-      document.getElementById('f-monto').value = '1000';
-      document.getElementById('f-desc').value = '10';
-      document.getElementById('f-estado').value = 'Realizada';
-      document.getElementById('f-fcobro').value = '2099-01-15';
-      const pag = document.getElementById('f-pagada'); if (pag) pag.checked = false;
-      saveForm();
-      const v = DB.ventas.find(x => x.cliente === 'Cliente Test Smoke');
-      const c = DB.cobranzas.find(x => x.cliente === 'Cliente Test Smoke');
-      return {
-        venta: !!v && v.monto === 1800,
-        cliente: DB.clientes.some(x => x.nombre === 'Cliente Test Smoke'),
-        producto: DB.productos.some(x => x.nombre === 'Producto Test Smoke'),
-        cobranza: !!c && c.vencimiento === '2099-01-15' && Number(c.total) === 1800 && DB.cobranzas.length === nCob + 1,
-      };
-    });
-    ok('4. Venta completa → cobranza pactada', Object.values(flujo).every(Boolean), JSON.stringify(flujo));
+    // 4. Flujos de ventas (lector de código, varios productos, ticket), stock PEPS, repedido y clientes (ver flows.js)
+    const flows = await page.evaluate(fs.readFileSync(path.join(__dirname, 'flows.js'), 'utf8') + ';crmFlows()');
+    flows.forEach(f => ok('4.' + f.name, f.pass, f.info));
 
     // 5. Numeración fija de comprobantes
-    const nro = await page.evaluate(() => { const v = DB.ventas.find(x => x.cliente === 'Cliente Test Smoke'); const a = v.nro; renderAll(); return a && v.nro === a; });
+    const nro = await page.evaluate(() => { const v = DB.ventas.find(x => x.cliente === 'Cliente Test Smoke'); const a = v && v.nro; renderAll(); return a && v.nro === a; });
     ok('5. Numeración fija', nro);
 
     // 6. Vencimientos automáticos
