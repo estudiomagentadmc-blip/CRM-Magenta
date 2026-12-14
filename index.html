@@ -1961,9 +1961,9 @@ function actualizarVencidos(){
 }
 function renderAll(){procesarRecurrentes();asegurarNumeracion();actualizarVencidos();renderDashboard();renderClientes();renderVentas();renderLeads();renderCobranzas();renderPresupuestos();renderGastos();renderProductos();renderMetricas();}
 
-// NOVEDADES: aviso que se muestra una vez por navegador al entrar después de una actualización.
-// Para anunciar una versión nueva, agregar un objeto AL PRINCIPIO de NOVEDADES con un id nuevo (la fecha sirve).
-// Quien entra por primera vez (sin datos) no lo ve: no hay nada "nuevo" para esa persona.
+// NOVEDADES: aviso que aparece cada vez que se abre el CRM, hasta la próxima actualización.
+// Para anunciar una versión nueva, reemplazar o agregar AL PRINCIPIO de NOVEDADES un objeto con un id nuevo (la fecha sirve):
+// solo se muestra el primero. No se guarda "ya visto" porque la marca quedaba en el navegador y no en cada cuenta.
 var NOVEDADES=[
   {id:'2026-12-14',titulo:'Novedades del CRM',items:[
     ['Ventas con lector de código de barras','En una venta nueva escaneá el producto, o escribí el código y Enter. Podés sumar varios productos en la misma venta.'],
@@ -1973,9 +1973,6 @@ var NOVEDADES=[
     ['Clientes más rápido','Sin cliente, la venta va a consumidor final. Al cliente lo buscás por nombre o teléfono, y en Clientes podés pegar una lista con "Carga rápida".']
   ]}
 ];
-var NOV_KEY='crm_novedades_vistas';
-function novedadVista(){try{return localStorage.getItem(NOV_KEY);}catch(e){return null;}}
-function marcarNovedadVista(id){try{localStorage.setItem(NOV_KEY,id);}catch(e){}}
 function verNovedades(n){
   n=n||NOVEDADES[0];if(!n)return;
   modalState={t:'nov',i:null};
@@ -1983,13 +1980,9 @@ function verNovedades(n){
     <div class="nov-lista">${n.items.map(it=>`<div class="nov-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><div><strong>${escHTML(it[0])}</strong><div>${escHTML(it[1])}</div></div></div>`).join('')}</div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal()">Entendido</button></div>`;
   overlay.classList.add('open');
-  marcarNovedadVista(n.id);
 }
 function mostrarNovedades(){
-  const n=NOVEDADES[0];if(!n||novedadVista()===n.id)return;
-  const sinDatos=!DB.clientes.length&&!DB.ventas.length&&!DB.productos.length;
-  if(sinDatos){marcarNovedadVista(n.id);return;}
-  if(overlay.classList.contains('open'))return;
+  const n=NOVEDADES[0];if(!n||overlay.classList.contains('open'))return;
   verNovedades(n);
 }
 

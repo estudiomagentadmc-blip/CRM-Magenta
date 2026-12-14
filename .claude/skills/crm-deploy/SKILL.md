@@ -9,7 +9,7 @@ Nunca reportar "subido" sin la verificación en vivo del paso 6.
 
 1. **Antes de subir:** correr `/crm-test` (o como mínimo `node .claude/skills/crm-test/smoke.js`). Si falla, no se sube.
 2. **Si se tocaron assets cacheados** (íconos, manifest, logos): subir la versión del cache en `service-worker.js` (`crm-magenta-vN`).
-3. **Novedades:** si el cambio se nota en pantalla, sumar una entrada al principio de `NOVEDADES` en `index.html` (id nuevo, renglones cortos en voseo explicando qué cambió y dónde). Así cada usuario ve el aviso una vez al entrar.
+3. **Novedades:** si el cambio se nota en pantalla, sumar una entrada al principio de `NOVEDADES` en `index.html` (id nuevo, renglones cortos en voseo explicando qué cambió y dónde). El aviso aparece cada vez que se abre el CRM hasta la próxima actualización.
 4. **Elegir un string testigo:** un texto nuevo y único del cambio (ej. un label o nombre de función) para buscarlo en el sitio en vivo.
 5. **Commit y push a `main`** (mensaje en español rioplatense):
    ```bash
