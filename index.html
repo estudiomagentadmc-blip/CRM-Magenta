@@ -140,6 +140,10 @@ tbody tr:hover td{background:#FAFAF8}
 .form-row input,.form-row select,.form-row textarea{width:100%;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface);color:var(--text);outline:none}
 .form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--accent)}
 .form-row textarea{resize:vertical;min-height:60px}
+.nov-lista{display:flex;flex-direction:column;gap:12px;margin:4px 0 6px}
+.nov-item{display:flex;gap:10px;font-size:13px;line-height:1.45}
+.nov-item .ic{flex:none;margin-right:0;width:18px;height:18px;color:var(--accent);margin-top:1px}
+.nov-item strong{display:block;font-size:14px;margin-bottom:1px}
 .v-items{margin:0 0 10px}
 .v-vacio{font-size:12px;color:var(--muted);padding:10px;border:1px dashed var(--border2);border-radius:var(--radius-sm);text-align:center}
 .v-item{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 9px;margin-bottom:6px;background:var(--surface)}
@@ -1957,6 +1961,38 @@ function actualizarVencidos(){
 }
 function renderAll(){procesarRecurrentes();asegurarNumeracion();actualizarVencidos();renderDashboard();renderClientes();renderVentas();renderLeads();renderCobranzas();renderPresupuestos();renderGastos();renderProductos();renderMetricas();}
 
+// NOVEDADES: aviso que se muestra una vez por navegador al entrar después de una actualización.
+// Para anunciar una versión nueva, agregar un objeto AL PRINCIPIO de NOVEDADES con un id nuevo (la fecha sirve).
+// Quien entra por primera vez (sin datos) no lo ve: no hay nada "nuevo" para esa persona.
+var NOVEDADES=[
+  {id:'2026-12-14',titulo:'Novedades del CRM',items:[
+    ['Ventas con lector de código de barras','En una venta nueva escaneá el producto, o escribí el código y Enter. Podés sumar varios productos en la misma venta.'],
+    ['Ticket con el detalle','Cada producto sale con su cantidad, precio e importe, en el ticket y en el PDF.'],
+    ['Stock por lotes (PEPS)','Cargá lo que entra con "Ingresar mercadería" en Productos. Cada venta descuenta primero de la mercadería más vieja.'],
+    ['Punto de repedido','En cada producto cargá cuántos días tarda el proveedor y el CRM te sugiere cuándo pedir. En Productos tenés el filtro "Para reponer".'],
+    ['Clientes más rápido','Sin cliente, la venta va a consumidor final. Al cliente lo buscás por nombre o teléfono, y en Clientes podés pegar una lista con "Carga rápida".']
+  ]}
+];
+var NOV_KEY='crm_novedades_vistas';
+function novedadVista(){try{return localStorage.getItem(NOV_KEY);}catch(e){return null;}}
+function marcarNovedadVista(id){try{localStorage.setItem(NOV_KEY,id);}catch(e){}}
+function verNovedades(n){
+  n=n||NOVEDADES[0];if(!n)return;
+  modalState={t:'nov',i:null};
+  mContent.innerHTML=`<h3>${escHTML(n.titulo||'Novedades del CRM')}</h3>
+    <div class="nov-lista">${n.items.map(it=>`<div class="nov-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><div><strong>${escHTML(it[0])}</strong><div>${escHTML(it[1])}</div></div></div>`).join('')}</div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal()">Entendido</button></div>`;
+  overlay.classList.add('open');
+  marcarNovedadVista(n.id);
+}
+function mostrarNovedades(){
+  const n=NOVEDADES[0];if(!n||novedadVista()===n.id)return;
+  const sinDatos=!DB.clientes.length&&!DB.ventas.length&&!DB.productos.length;
+  if(sinDatos){marcarNovedadVista(n.id);return;}
+  if(overlay.classList.contains('open'))return;
+  verNovedades(n);
+}
+
 // MODAL FORMS
 const FORMS={
   cli:(d={})=>`<h3>${d.nombre?'Editar cliente':'Nuevo cliente'}</h3>
@@ -2206,7 +2242,7 @@ function importarBackup(ev){
 }
 
 // INIT
-loadLocal();setStatus('off');renderAll();
+loadLocal();setStatus('off');renderAll();setTimeout(mostrarNovedades,400);
 
 // PWA — registrar service worker (permite instalar la app y usarla offline)
 if('serviceWorker' in navigator){

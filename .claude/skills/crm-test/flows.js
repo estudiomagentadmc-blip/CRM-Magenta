@@ -131,6 +131,14 @@ async function crmFlows(){
     DB.ventas.push(rec);const nV=DB.ventas.length;procesarRecurrentes();
     const nueva=DB.ventas.find(v=>v!==rec&&v.producto==='A, B');
     ok('H1. Las ventas que se repiten copian todos los productos',DB.ventas.length>nV&&nueva&&nueva.items&&nueva.items.length===2&&nueva.items!==rec.items);
+    // N. Aviso de novedades una vez por navegador
+    closeModal();localStorage.removeItem(NOV_KEY);mostrarNovedades();
+    ok('N1. Muestra las novedades a quien ya usaba el CRM',overlay.classList.contains('open')&&/Novedades/.test(mContent.textContent)&&/código de barras/.test(mContent.textContent));
+    closeModal();mostrarNovedades();
+    ok('N2. No las vuelve a mostrar',!overlay.classList.contains('open'));
+    const guard=JSON.stringify(DB);localStorage.removeItem(NOV_KEY);['clientes','ventas','productos'].forEach(k=>DB[k]=[]);mostrarNovedades();
+    ok('N3. A quien recién empieza no se las muestra',!overlay.classList.contains('open')&&localStorage.getItem(NOV_KEY)===NOVEDADES[0].id);
+    Object.assign(DB,JSON.parse(guard));
     renderAll();
   }catch(e){ok('Excepción en los flujos',false,e.message+' '+(e.stack||'').split('\n').slice(0,3).join(' | '));}
   return R;
