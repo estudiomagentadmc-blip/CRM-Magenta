@@ -38,4 +38,6 @@ CRM gratuito para pymes y emprendedores (Entre Ríos, Argentina), desarrollado p
 
 ## Verificación antes de subir
 
-Correr la batería del skill `/crm-test` (server local en :8731 + MCP de Chrome). Mínimo indispensable: carga sin errores de consola, `cargarDatosEjemplo()`, abrir los 7 modales, y el flujo venta completa (cliente nuevo + producto nuevo + descuento → cobranza con fecha pactada).
+Correr la batería del skill `/crm-test`: `node .claude/skills/crm-test/smoke.js` (Playwright headless, server local en :8731; si la red bloquea el CDN sirve Chart.js/xlsx/jsPDF desde npm). Cubre: carga sin errores de consola, `cargarDatosEjemplo()`, abrir los 7 modales, y el flujo venta completa (cliente nuevo + producto nuevo + descuento → cobranza con fecha pactada). Subir con `/crm-deploy`.
+
+Los skills viven en el repo (`.claude/skills/`) para no perderse entre sesiones. Las sesiones en la nube usan el entorno "CRM-Magenta", que permite `crm.estudiomagenta.com.ar` para verificar el deploy en vivo.
